@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Review = require("./review.js");
+const categories = require("../utils/categories.js");
 
 const listingSchema = new Schema({
   title: {
@@ -49,21 +50,7 @@ const listingSchema = new Schema({
   },
   category: {
     type: String,
-    enum: [
-      "Rooms",
-      "Iconic Cities",
-      "Mountains",
-      "Castles",
-      "Amazing Pools",
-      "Camping",
-      "Farms",
-      "Arctic",
-      "Countryside",
-      "Historic Homes",
-      "Treehouses",
-      "Lakefront",
-      "Beachfront",
-    ],
+    enum: categories,
   },
 });
 

@@ -1,7 +1,8 @@
 const Listing = require("../models/listing");
-const mbxGeocoding = require("@mapbox/mapbox-sdk/services/geocoding");
-const mapToken = process.env.MAP_TOKEN;
-const geocodingClient = mbxGeocoding({ accessToken: mapToken });
+const bookings = require("../services/booking.js");
+const { GST_PERCENT } = require("../utils/pricing.js");
+const { today, addDays } = require("../utils/dates.js");
+const geocode = require("../utils/geocode.js");
 
 module.exports.index = async (req, res) => {
   const { category } = req.query;
@@ -18,7 +19,7 @@ module.exports.index = async (req, res) => {
 };
 
 module.exports.renderNewForm = (req, res) => {
-  res.render("listings/new");
+  res.render("listings/new", { values: {} });
 };
 
 module.exports.showListing = async (req, res) => {
@@ -37,26 +38,36 @@ module.exports.showListing = async (req, res) => {
     req.flash("error", "Listing you requested for does not exist");
     return res.redirect("/listings");
   }
-  res.render("listings/show", { listing });
+  res.render("listings/show", {
+    listing,
+    booking: {
+      unavailable: await bookings.unavailableNights(id),
+      price: listing.price,
+      gstPercent: GST_PERCENT,
+      maxNights: bookings.MAX_NIGHTS,
+      today: today(),
+      lastDay: addDays(today(), bookings.MAX_DAYS_AHEAD),
+    },
+  });
 };
 
-module.exports.createListing = async (req, res, next) => {
-  let response = await geocodingClient
-    .forwardGeocode({
-      query: req.body.listing.location,
-      limit: 1,
-    })
-    .send();
-
-  const newListing = new Listing(req.body.listing);
+module.exports.createListing = async (req, res) => {
+  const { image, ...details } = req.body.listing;
+  const newListing = new Listing(details);
   newListing.owner = req.user._id;
+
+  try {
+    newListing.geometry = await geocode(details.location, details.country);
+  } catch (err) {
+    // show the form again with everything they typed
+    res.locals.error = err.message;
+    return res.status(err.statusCode).render("listings/new", { values: details });
+  }
 
   // only set the image if one was uploaded
   if (req.file) {
     newListing.image = { url: req.file.path, filename: req.file.filename };
   }
-
-  newListing.geometry = response.body.features[0].geometry;
 
   await newListing.save();
   req.flash("success", "New Listing Created!");
@@ -92,44 +103,59 @@ module.exports.searchListings = async (req, res) => {
   res.render("listings/index.ejs", { allListing });
 };
 
-module.exports.RenderEditForm = async (req, res) => {
-  let { id } = req.params;
+const showEditForm = (res, listing) => {
+  const originalImageUrl = listing.image.url.replace("/upload", "/upload/w_250");
+  res.render("listings/edit", { listing, originalImageUrl });
+};
 
-  const listing = await Listing.findById(id)
-    .populate("reviews")
-    .populate("owner");
+module.exports.RenderEditForm = async (req, res) => {
+  const listing = await Listing.findById(req.params.id);
 
   if (!listing) {
     req.flash("error", "Listing you requested for does not exist");
     return res.redirect("/listings");
   }
-
-  let originalImageUrl = listing.image.url;
-  // replace() returns a new string, so it must be assigned back
-  originalImageUrl = originalImageUrl.replace("/upload", "/upload/w_250");
-  res.render("listings/edit", { listing, originalImageUrl });
+  showEditForm(res, listing);
 };
 
 module.exports.updateListing = async (req, res) => {
-  let { id } = req.params;
-  let listing = await Listing.findByIdAndUpdate(id, {
-    ...req.body.listing,
-  });
+  const { id } = req.params;
+  const { image, ...details } = req.body.listing;
 
-  if (typeof req.file !== "undefined") {
-    let url = req.file.path;
-    let filename = req.file.filename;
+  const listing = await Listing.findById(id);
+  listing.set(details);
 
-    listing.image = { url, filename };
-    await listing.save();
+  // move the pin when the address changes
+  if (listing.isModified("location") || listing.isModified("country")) {
+    try {
+      listing.geometry = await geocode(listing.location, listing.country);
+    } catch (err) {
+      res.locals.error = err.message;
+      res.status(err.statusCode);
+      return showEditForm(res, listing);
+    }
   }
 
+  if (req.file) {
+    listing.image = { url: req.file.path, filename: req.file.filename };
+  }
+
+  await listing.save();
   req.flash("success", "Listing Updated!");
   res.redirect(`/listings/${id}`);
 };
 
 module.exports.destroyListing = async (req, res) => {
   let { id } = req.params;
+
+  // guests who already paid must not lose their stay
+  if (await bookings.hasUpcoming(id)) {
+    req.flash(
+      "error",
+      "This home has upcoming bookings. Cancel them from your host dashboard before deleting it.",
+    );
+    return res.redirect(`/listings/${id}`);
+  }
 
   await Listing.findByIdAndDelete(id);
 

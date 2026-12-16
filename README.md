@@ -38,6 +38,34 @@ A full-stack home rental platform inspired by Airbnb, built with Node.js, Expres
 - Owner-only edit/delete authorization checks
 - Secure logout functionality
 
+### Guest & Host Accounts
+- Separate login and signup pages for guests (`/login`) and hosts (`/host/login`)
+- Only hosts can list homes; a guest can turn on hosting at any time
+- Host dashboard with homes, upcoming bookings and earnings
+
+### Bookings
+- Date picker that blocks nights already booked, with a live price including GST
+- Dates are held for 15 minutes while the guest pays
+- A unique database index on each listing and night prevents double bookings
+- Guests cancel for a full refund up to 2 days before check-in; if the host cancels, the guest always gets a full refund
+
+### Emails (Brevo)
+- Booking confirmation to the guest and a "new booking" email to the host
+- Cancellation emails to both, and a refund email once the money has been sent
+- Each email is sent once, and a mail problem never affects a booking
+
+### Forgot Password
+- Reset link by email: works once, expires after 60 minutes
+- Only a hash of the link is stored, and the page never reveals whether an account exists
+- Changing the password logs out every other device
+
+### Payments (Razorpay)
+- Card, UPI, netbanking and wallets through Razorpay Checkout
+- The amount is always calculated on the server, and every payment signature is verified
+- Webhook confirms the booking even if the guest closes the browser
+- Automatic refund if the dates were taken before a late payment arrived
+- Optional split payments to the host's own account with Razorpay Route
+
 ### Reviews & Ratings
 - Post reviews and ratings on listings
 - Star rating system (1-5 stars)
@@ -232,7 +260,13 @@ CLOUD_NAME=your_cloudinary_name
 CLOUD_API_KEY=your_cloudinary_api_key
 CLOUD_API_SECRET=your_cloudinary_secret
 MAP_TOKEN=your_mapbox_token
-PORT=8080
+RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
+RAZORPAY_KEY_SECRET=your_razorpay_secret
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+BREVO_API_KEY=your_brevo_api_key
+MAIL_FROM=the_sender_you_verified_in_brevo
+SITE_URL=https://your-site          # not needed on Render or localhost
+SUPPORT_EMAIL=your_contact_email    # shown on the Privacy and Terms pages
 ```
 
 **4. Run development server:**
@@ -245,6 +279,35 @@ npx nodemon app.js
 **5. Open browser:**
 ```
 http://localhost:8080/listings
+```
+
+### Setting up payments
+
+1. Create a Razorpay account and switch the dashboard to **Test Mode**.
+2. Generate API keys in the dashboard and copy them into `.env`.
+3. Once the site is deployed, add a webhook in the dashboard:
+   - URL: `https://your-site/payments/webhook`
+   - Secret: any long random string, the same one as `RAZORPAY_WEBHOOK_SECRET`
+   - Events: `payment.authorized`, `payment.captured`, `refund.processed`, `refund.failed`
+4. Add the same variables on Render.
+
+### Setting up emails
+
+On your own computer you can skip this: emails are printed in the terminal, including reset links.
+
+1. Create a Brevo account, then add and verify the address you'll send from.
+2. Create an API key and set `BREVO_API_KEY` and `MAIL_FROM` on Render.
+
+Emails go through Brevo's web API because Render's free plan blocks the usual email (SMTP) ports.
+
+### Paying hosts
+
+By default the whole payment reaches the platform's Razorpay account, and the
+platform pays the host. To send the host's share automatically, get Razorpay Route enabled, create a
+linked account for the host in the dashboard, then run:
+
+```bash
+node init/setPayout.js <host username> <acc_...>
 ```
 
 ### Local Development (With Docker)
@@ -278,8 +341,20 @@ http://localhost:8080/listings
 | DELETE | `/listings/:id` | Delete listing |
 | POST | `/listings/:id/reviews` | Add review |
 | DELETE | `/listings/:id/reviews/:reviewId` | Delete review |
-| POST | `/register` | User registration |
-| POST | `/login` | User login |
+| GET, POST | `/signup`, `/login` | Guest signup and login |
+| GET, POST | `/host/signup`, `/host/login` | Host signup and login |
+| GET, POST | `/host/become` | Turn a guest account into a host |
+| GET | `/host/dashboard` | Host's homes, bookings and earnings |
+| GET, POST | `/forgot` | Ask for a password reset link |
+| GET, POST | `/reset/:token` | Choose a new password |
+| POST | `/listings/:id/bookings` | Hold dates |
+| GET | `/bookings` | Guest's trips |
+| GET | `/bookings/:id` | View and pay for a booking |
+| POST | `/bookings/:id/order` | Start a payment |
+| POST | `/bookings/:id/verify` | Verify a payment |
+| POST | `/bookings/:id/cancel` | Cancel a booking |
+| POST | `/bookings/:id/refund` | Retry a failed refund |
+| POST | `/payments/webhook` | Razorpay webhook |
 | GET | `/logout` | User logout |
 
 ---
@@ -369,10 +444,7 @@ Building Wanderlust taught me:
 ## 🔮 Future Enhancements
 
 - [ ] Advanced search and filtering
-- [ ] Booking system with date availability
-- [ ] Payment integration (Stripe)
 - [ ] User profiles and dashboard
-- [ ] Email notifications
 - [ ] Admin moderation panel
 - [ ] Social features (favorites, follow users)
 - [ ] Kubernetes orchestration for scalability

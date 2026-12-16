@@ -1,0 +1,4 @@
+<% if (process.env.SUPPORT_EMAIL) { %>
+  <h4>Contact</h4>
+  <p>Write to us at <a href="mailto:<%= process.env.SUPPORT_EMAIL %>"><%= process.env.SUPPORT_EMAIL %></a>.</p>
+<% } %>

@@ -1,0 +1,9 @@
+<%
+  const colours = {
+    Confirmed: "success",
+    Completed: "secondary",
+    "Awaiting payment": "warning",
+    Expired: "secondary",
+    Cancelled: "danger",
+  };
+%><span class="badge text-bg-<%= colours[b.label] %>"><%= b.label %></span>

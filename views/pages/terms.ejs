@@ -1,0 +1,44 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="text-page mt-4">
+  <h1>Terms</h1>
+  <p class="text-secondary">Last updated 16 December 2026</p>
+
+  <h4>What Voyago does</h4>
+  <p>
+    Voyago lets hosts list their homes and guests book them. The stay itself is an agreement between the guest
+    and the host.
+  </p>
+
+  <h4>Your account</h4>
+  <p>Give a real email address, keep your password private, and tell us if you think someone else has used your account.</p>
+
+  <h4>Booking and paying</h4>
+  <ul>
+    <li>The price shown before you pay is the full price, including GST.</li>
+    <li>We hold your dates for <%= holdMinutes %> minutes while you pay. The booking is confirmed once the payment is received.</li>
+    <li>If your payment arrives after someone else has taken the dates, you get a full refund.</li>
+  </ul>
+
+  <h4 id="refunds">Cancellations and refunds</h4>
+  <ul>
+    <li><b>Guests:</b> cancel at least <%= freeCancelDays %> days before check-in for a full refund. After that, there is no refund.</li>
+    <li><b>Hosts:</b> if the host cancels, the guest always gets a full refund.</li>
+    <li>A booking can't be cancelled on the site from the day of check-in.</li>
+    <li>Refunds go back to the account or card you paid with. Your bank may take a few working days to show the money.</li>
+  </ul>
+
+  <h4>Hosts</h4>
+  <ul>
+    <li>List only homes you're allowed to rent out, and describe them honestly.</li>
+    <li>Keep to confirmed bookings, and follow the local rules and taxes that apply to you.</li>
+  </ul>
+
+  <h4>Guests</h4>
+  <p>Treat the home with care, follow the host's rules, and leave on time.</p>
+
+  <h4>Reviews and listings</h4>
+  <p>Be honest and respectful. We may remove content that is false, abusive or illegal, and close accounts that misuse Voyago.</p>
+
+  <%- include("../includes/contact.ejs") %>
+</div>

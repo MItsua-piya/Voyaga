@@ -1,0 +1,10 @@
+<div class="mb-3">
+  <label for="category" class="form-label">Category</label>
+  <select name="listing[category]" id="category" class="form-select" required>
+    <option value="" disabled <%= categories.includes(selected) ? "" : "selected" %>>Select a category</option>
+    <% for (const category of categories) { %>
+      <option value="<%= category %>" <%= category === selected ? "selected" : "" %>><%= category %></option>
+    <% } %>
+  </select>
+  <div class="invalid-feedback">Please select a category.</div>
+</div>

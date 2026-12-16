@@ -9,7 +9,7 @@ body {
 }
 /* navbar */
 .navbar {
-  height: 5rem;
+  min-height: 5rem; /* grows when the phone menu opens */
   background-color: white;
 }
 .fa-brands {
@@ -26,6 +26,9 @@ body {
 .f-info-links a {
   text-decoration: none;
   color: #222222;
+}
+.f-info-links {
+  gap: 1.5rem;
 }
 .f-info-links a:hover {
   text-decoration: underline;
@@ -92,9 +95,6 @@ body {
 .show-img {
   height: 30vh;
 }
-.btns {
-  display: flex;
-}
 .show-card {
   padding-left: 0;
   padding-right: 0;
@@ -102,5 +102,82 @@ body {
 /* MAP */
 #map {
   height: 400px;
-  width: 500px;
+  width: 100%;
+}
+
+/* account pages */
+.account-tabs .nav-link {
+  border: 1px solid #dcdcdc;
+  margin-right: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.account-tabs.nav-pills .nav-link.active {
+  background-color: #fe424d;
+  border-color: #fe424d;
+  color: white !important;
+}
+
+/* bookings */
+.listing-page,
+.booking-page,
+.text-page {
+  max-width: 40rem;
+  margin: 0 auto 3rem;
+}
+.booking-box {
+  border: 1px solid #dcdcdc;
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+.booking-head,
+.trip-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.booking-head img,
+.trip-card img {
+  width: 7rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: 0.6rem;
+  flex-shrink: 0;
+}
+.booking-head a,
+.back-link {
+  color: #222222;
+}
+.trip-card {
+  border: 1px solid #dcdcdc;
+  border-radius: 1rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  color: #222222;
+  text-decoration: none;
+}
+.trip-card:hover {
+  border-color: #222222;
+}
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.price-total {
+  border-top: 1px solid #dcdcdc;
+  padding-top: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.booking-page .price-total {
+  margin-bottom: 0;
+}
+.stay-dates {
+  white-space: nowrap;
+}
+.booking-box .form-control[readonly] {
+  background-color: white;
+}
+.text-page h4 {
+  margin-top: 1.75rem;
 }

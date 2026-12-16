@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f5f5f5;font-family:Arial,sans-serif;color:#222222;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px;">
+      <p style="margin:0 0 20px;font-size:18px;font-weight:bold;color:#d92f3a;">Voyago</p>
+      <h1 style="margin:0 0 16px;font-size:22px;"><%= heading %></h1>
+      <% for (const line of lines) { %>
+        <p style="margin:0 0 14px;font-size:15px;line-height:1.5;"><%= line %></p>
+      <% } %>
+      <% if (details.length) { %>
+        <table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:15px;">
+          <% for (const [label, value] of details) { %>
+            <tr>
+              <td style="padding:8px 12px 8px 0;border-top:1px solid #e5e5e5;color:#666666;vertical-align:top;"><%= label %></td>
+              <td style="padding:8px 0;border-top:1px solid #e5e5e5;word-break:break-word;"><%= value %></td>
+            </tr>
+          <% } %>
+        </table>
+      <% } %>
+      <% if (button) { %>
+        <p style="margin:20px 0 0;">
+          <a href="<%= button.url %>" style="display:inline-block;background:#d92f3a;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:15px;"><%= button.text %></a>
+        </p>
+      <% } %>
+    </div>
+  </body>
+</html>

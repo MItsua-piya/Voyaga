@@ -1,0 +1,65 @@
+<% if (currUser && listing.owner && listing.owner._id.equals(currUser._id)) { %>
+  <div class="booking-box">
+    <p class="mb-0">
+      This is your listing. See who has booked it on your
+      <a href="/host/dashboard">host dashboard</a>.
+    </p>
+  </div>
+<% } else if (booking.price >= 1) { %>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css"
+  />
+  <form
+    id="booking-form"
+    class="booking-box"
+    method="POST"
+    action="/listings/<%= listing._id %>/bookings"
+  >
+    <h4>Book your stay</h4>
+    <div class="row">
+      <div class="col-6 mb-3">
+        <label for="checkIn" class="form-label">Check-in</label>
+        <input
+          type="date"
+          id="checkIn"
+          name="checkIn"
+          class="form-control"
+          min="<%= booking.today %>"
+          max="<%= booking.lastDay %>"
+          placeholder="Add date"
+          required
+        />
+      </div>
+      <div class="col-6 mb-3">
+        <label for="checkOut" class="form-label">Check-out</label>
+        <input
+          type="date"
+          id="checkOut"
+          name="checkOut"
+          class="form-control"
+          min="<%= booking.today %>"
+          placeholder="Add date"
+          required
+        />
+      </div>
+    </div>
+
+    <div id="price-summary" hidden>
+      <div class="price-row"><span id="stay-label"></span><span id="stay-price"></span></div>
+      <div class="price-row"><span>GST (<%= booking.gstPercent %>%)</span><span id="gst-price"></span></div>
+      <div class="price-row price-total"><span>Total</span><span id="total-price"></span></div>
+    </div>
+
+    <p id="booking-error" class="text-danger" role="alert" hidden></p>
+
+    <button class="btn btn-dark add-btn w-100">
+      <%= currUser ? "Continue to payment" : "Log in to book" %>
+    </button>
+  </form>
+  <script>
+    const bookingInfo = <%- JSON.stringify(booking) %>;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+  <script src="/js/booking.js"></script>
+<% } %>

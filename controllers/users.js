@@ -1,16 +1,16 @@
-const Review = require("../models/review");
-const Listing = require("../models/listing");
 const User = require("../models/user.js");
 
-module.exports.signup = async (req, res, next) => {
+module.exports.renderSignupForm = (role) => (req, res) => {
+  res.render("users/signup.ejs", { role });
+};
+
+module.exports.signup = (role) => async (req, res, next) => {
   try {
     let { username, email, password } = req.body;
 
-    const newUser = new User({ email, username });
+    const newUser = new User({ email, username, role });
 
     const registeredUser = await User.register(newUser, password);
-
-    console.log(registeredUser);
 
     req.login(registeredUser, (err) => {
       if (err) {
@@ -19,24 +19,29 @@ module.exports.signup = async (req, res, next) => {
 
       req.flash("success", "Welcome to Voyago");
 
-      let redirectUrl = res.locals.redirectUrl || "/listings";
-      res.redirect(redirectUrl);
+      const home = role === "host" ? "/host/dashboard" : "/listings";
+      res.redirect(res.locals.redirectUrl || home);
     });
   } catch (e) {
     req.flash("error", e.message);
-    res.redirect("/signup");
+    res.redirect(role === "host" ? "/host/signup" : "/signup");
   }
 };
 
-module.exports.renderLoginForm = (req, res) => {
-  res.render("users/login.ejs");
+module.exports.renderLoginForm = (role) => (req, res) => {
+  res.render("users/login.ejs", { role });
 };
-module.exports.login = async (req, res) => {
+
+module.exports.login = (role) => (req, res) => {
+  // a guest account on the host page: offer to turn on hosting
+  if (role === "host" && req.user.role !== "host") {
+    return res.redirect("/host/become");
+  }
+
   req.flash("success", "Welcome back to Voyago!");
 
-  let redirectUrl = res.locals.redirectUrl || "/listings";
-
-  res.redirect(redirectUrl);
+  const home = role === "host" ? "/host/dashboard" : "/listings";
+  res.redirect(res.locals.redirectUrl || home);
 };
 
 module.exports.logout = (req, res, next) => {

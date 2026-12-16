@@ -5,7 +5,7 @@ const { listingSchema, reviewSchema } = require("../schema.js");
 const ExpressError = require("../utils/ExpressError.js");
 const wrapAsync = require("../utils/wrapAsycn.js");
 const Listing = require("../models/listing.js");
-const { isLoggedIn, isOwner } = require("../middleware.js");
+const { isLoggedIn, isHost, isOwner } = require("../middleware.js");
 const listingController = require("../controllers/listing.js");
 const multer = require("multer");
 const { storage } = require("../cloudConfig.js");
@@ -26,7 +26,7 @@ router
   .route("/listings")
   .get(wrapAsync(listingController.index))
   .post(
-    isLoggedIn,
+    isHost,
     upload.single("listing[image]"),
     validateListing,
     wrapAsync(listingController.createListing),
@@ -34,7 +34,7 @@ router
 
   router.get("/listings/search", wrapAsync(listingController.searchListings));
 // new route
-router.get("/listings/new", isLoggedIn, listingController.renderNewForm);
+router.get("/listings/new", isHost, listingController.renderNewForm);
 
 router
   .route("/listings/:id")

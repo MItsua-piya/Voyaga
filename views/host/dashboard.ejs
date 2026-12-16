@@ -1,0 +1,46 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="mt-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h3 class="mb-0">Host dashboard</h3>
+    <a href="/listings/new" class="btn btn-dark add-btn">Add a home</a>
+  </div>
+
+  <p>
+    You've earned <b><%= formatMoney(earned) %></b> from bookings, before GST.
+    <% if (currUser.payoutAccountId) { %>
+      Your share of each new booking is sent to your linked account and released the day after check-in.
+    <% } else { %>
+      Voyago collects the payment and pays you your share.
+    <% } %>
+  </p>
+
+  <h4 class="mt-4">Upcoming bookings</h4>
+  <% if (upcoming.length) { %>
+    <%- include("../includes/hostBookings.ejs", { list: upcoming }) %>
+  <% } else { %>
+    <p>No upcoming bookings.</p>
+  <% } %>
+
+  <h4 class="mt-4">Your homes</h4>
+  <% if (listings.length) { %>
+    <div class="row row-cols-lg-3 row-cols-md-2 row-cols-1">
+      <% for (const listing of listings) { %>
+        <a href="/listings/<%= listing._id %>" class="listing-link col mb-4">
+          <img src="<%= listing.image.url %>" class="card-img-top rounded-4" alt="" style="height: 12rem" />
+          <p class="text-dark mt-2 mb-0">
+            <b><%= listing.title %></b><br />
+            ₹<%= listing.price ? listing.price.toLocaleString("en-IN") : "N/A" %> /night
+          </p>
+        </a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <p>You haven't listed a home yet.</p>
+  <% } %>
+
+  <% if (past.length) { %>
+    <h4 class="mt-4">Past and cancelled</h4>
+    <%- include("../includes/hostBookings.ejs", { list: past }) %>
+  <% } %>
+</div>

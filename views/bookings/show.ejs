@@ -1,0 +1,144 @@
+<% layout("layouts/boilerplate") %>
+<%
+  const isGuest = viewer === "guest";
+  const other = isGuest ? booking.host : booking.guest;
+  const awaitingPayment = booking.label === "Awaiting payment";
+%>
+
+<div class="booking-page mt-4">
+  <a href="<%= isGuest ? "/bookings" : "/host/dashboard" %>" class="back-link">
+    <%= isGuest ? "My trips" : "Host dashboard" %>
+  </a>
+
+  <div class="d-flex align-items-center gap-2 mt-2 mb-3">
+    <h3 class="mb-0"><%= awaitingPayment ? "Confirm and pay" : booking.title %></h3>
+    <%- include("../includes/status.ejs", { b: booking }) %>
+  </div>
+
+  <div class="booking-box mb-4">
+    <div class="booking-head">
+      <img src="<%= booking.imageUrl %>" alt="" />
+      <div>
+        <p class="mb-1"><b><a href="/listings/<%= booking.listing %>"><%= booking.title %></a></b></p>
+        <p class="mb-0 text-secondary"><%= booking.location %></p>
+      </div>
+    </div>
+
+    <div class="row my-3">
+      <div class="col-6"><span class="text-secondary">Check-in</span><br /><b><%= formatDate(booking.checkIn) %></b></div>
+      <div class="col-6"><span class="text-secondary">Check-out</span><br /><b><%= formatDate(booking.checkOut) %></b></div>
+    </div>
+
+    <div class="price-row">
+      <span><%= formatMoney(booking.nightly) %> × <%= booking.nights %> <%= booking.nights === 1 ? "night" : "nights" %></span>
+      <span><%= formatMoney(booking.subtotal) %></span>
+    </div>
+    <% if (isGuest) { %>
+      <div class="price-row"><span>GST</span><span><%= formatMoney(booking.gst) %></span></div>
+      <div class="price-row price-total"><span>Total</span><span><%= formatMoney(booking.total) %></span></div>
+    <% } else { %>
+      <div class="price-row price-total"><span>Your earnings</span><span><%= formatMoney(booking.refundDue ? 0 : booking.subtotal) %></span></div>
+    <% } %>
+  </div>
+
+  <% if (booking.status === "confirmed" && other) { %>
+    <p>
+      <%= isGuest ? "Your host" : "Your guest" %> is <b><%= other.username %></b>.
+      Contact them at <a href="mailto:<%= other.email %>"><%= other.email %></a>.
+    </p>
+  <% } %>
+
+  <% if (booking.status === "cancelled") { %>
+    <p>
+      <% if (booking.cancelledBy === "system") { %>
+        These dates were no longer available when the payment arrived.
+      <% } else if (booking.cancelledBy === viewer) { %>
+        You cancelled this booking.
+      <% } else { %>
+        The <%= booking.cancelledBy %> cancelled this booking.
+      <% } %>
+
+      <% if (booking.refundDue) { %>
+        <% if (booking.paymentStatus === "refunded") { %>
+          <%= formatMoney(booking.total) %> has been refunded to <%= isGuest ? "you" : "the guest" %>.
+        <% } else if (booking.paymentStatus === "refund_pending") { %>
+          The refund of <%= formatMoney(booking.total) %> is on its way.
+        <% } else { %>
+          The refund of <%= formatMoney(booking.total) %> hasn't gone through yet.
+        <% } %>
+      <% } else if (booking.paymentStatus === "paid") { %>
+        It was cancelled too late for a refund.
+      <% } %>
+    </p>
+    <% if (booking.refundDue && ["paid", "refund_failed"].includes(booking.paymentStatus)) { %>
+      <form method="POST" action="/bookings/<%= booking._id %>/refund">
+        <button class="btn btn-dark">Retry refund</button>
+      </form>
+    <% } %>
+  <% } %>
+
+  <% if (booking.label === "Expired") { %>
+    <p>You didn't finish paying in time, so these dates were released.</p>
+    <a href="/listings/<%= booking.listing %>" class="btn btn-dark add-btn">Choose dates again</a>
+  <% } %>
+
+  <% if (awaitingPayment && isGuest) { %>
+    <p>
+      <% if (refundable) { %>
+        Cancel by <b><%= formatDate(lastFreeCancelDay) %></b> for a full refund.
+        After that, the booking is non-refundable.
+      <% } else { %>
+        Check-in is very soon, so this booking is <b>non-refundable</b> once you pay.
+      <% } %>
+    </p>
+    <% if (paymentsReady) { %>
+      <p>
+        We're holding these dates for you for
+        <b id="hold-timer" data-seconds="<%= Math.round((booking.holdExpiresAt - Date.now()) / 1000) %>"></b>.
+      </p>
+      <button
+        id="pay-button"
+        class="btn btn-dark add-btn w-100"
+        data-order-url="/bookings/<%= booking._id %>/order"
+        data-description="<%= booking.title %>, <%= booking.nights %> <%= booking.nights === 1 ? "night" : "nights" %>"
+        data-name="<%= currUser.username %>"
+        data-email="<%= currUser.email %>"
+      >Pay <%= formatMoney(booking.total) %></button>
+      <p id="pay-error" class="text-danger mt-2" role="alert" hidden></p>
+      <p class="text-secondary small mt-2">Payments are handled by Razorpay. We never see your card or UPI details.</p>
+
+      <form id="verify-form" method="POST" action="/bookings/<%= booking._id %>/verify" hidden>
+        <input type="hidden" name="razorpay_payment_id" />
+        <input type="hidden" name="razorpay_signature" />
+      </form>
+      <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+      <script src="/js/pay.js"></script>
+    <% } else { %>
+      <p class="text-danger">Online payments are not set up yet, so this booking can't be paid for.</p>
+    <% } %>
+  <% } %>
+
+  <% if (canCancel && (isGuest || booking.status === "confirmed")) { %>
+    <% const cancelNote = booking.status === "pending"
+      ? "Release these dates?"
+      : !isGuest
+        ? "Cancel this booking? The guest gets a full refund."
+        : refundable
+          ? "Cancel this booking? You'll get a full refund."
+          : "Cancel this booking? It's too late for a refund."; %>
+    <form
+      method="POST"
+      action="/bookings/<%= booking._id %>/cancel"
+      class="mt-3"
+      data-note="<%= cancelNote %>"
+      onsubmit="return confirm(this.dataset.note)"
+    >
+      <button class="btn btn-outline-dark"><%= booking.status === "pending" ? "Release dates" : "Cancel booking" %></button>
+      <% if (booking.status === "confirmed" && isGuest) { %>
+        <span class="text-secondary small ms-2">
+          <%= refundable ? `Full refund until ${formatDate(lastFreeCancelDay)}` : "No longer refundable" %>
+        </span>
+      <% } %>
+    </form>
+  <% } %>
+</div>

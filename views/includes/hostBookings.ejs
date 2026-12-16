@@ -1,0 +1,19 @@
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Home</th><th>Guest</th><th>Dates</th><th>Your earnings</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% for (const b of list) { %>
+        <tr>
+          <td><%= b.title %></td>
+          <td><%= b.guest ? b.guest.username : "Deleted user" %></td>
+          <td class="stay-dates"><%= formatDate(b.checkIn) %> to <%= formatDate(b.checkOut) %></td>
+          <td><%= b.refundDue ? "Refunded to guest" : formatMoney(b.subtotal) %></td>
+          <td><%- include("status.ejs", { b }) %></td>
+          <td><a href="/bookings/<%= b._id %>">View</a></td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>

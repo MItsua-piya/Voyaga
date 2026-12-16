@@ -1,0 +1,21 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="booking-page mt-4">
+  <h3 class="mb-4">My trips</h3>
+
+  <% if (trips.length === 0) { %>
+    <p>You haven't booked a place yet.</p>
+    <a href="/listings" class="btn btn-dark add-btn">Explore homes</a>
+  <% } %>
+
+  <% for (const trip of trips) { %>
+    <a href="/bookings/<%= trip._id %>" class="trip-card">
+      <img src="<%= trip.imageUrl %>" alt="" />
+      <div>
+        <p class="mb-1"><b><%= trip.title %></b> <%- include("../includes/status.ejs", { b: trip }) %></p>
+        <p class="mb-1"><%= formatDate(trip.checkIn) %> to <%= formatDate(trip.checkOut) %></p>
+        <p class="mb-0 text-secondary"><%= trip.location %> · <%= formatMoney(trip.total) %></p>
+      </div>
+    </a>
+  <% } %>
+</div>

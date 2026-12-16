@@ -1,0 +1,12 @@
+<ul class="nav nav-pills account-tabs mb-4">
+  <li class="nav-item">
+    <a class="nav-link <%= role === "guest" ? "active" : "" %>" href="/<%= page %>">
+      I want to book a place
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link <%= role === "host" ? "active" : "" %>" href="/host/<%= page %>">
+      I want to rent out my home
+    </a>
+  </li>
+</ul>
