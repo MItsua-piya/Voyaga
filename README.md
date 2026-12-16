@@ -200,14 +200,6 @@ node init/setPayout.js <host username> <acc_...>
 - Card and UPI details go straight to Razorpay and never reach this server
 - Password reset links are stored only as hashes
 
-## What's next
-
-- [ ] Automated tests in GitHub Actions
-- [ ] Reviews only from guests who stayed
-- [ ] Search by dates and number of guests
-- [ ] Several photos per home
-- [ ] Limit on wrong password attempts
-- [ ] Admin panel
 
 ## Author
 
