@@ -1,474 +1,217 @@
-# Wanderlust 🌍
+# Voyago 🌍
 
-A full-stack home rental platform inspired by Airbnb, built with Node.js, Express.js, MongoDB, and deployed with Docker and automated CI/CD. The application allows users to create, view, edit, and delete property listings with authentication, reviews, image uploads, and interactive maps.
+A full-stack home rental platform, inspired by Airbnb. Hosts list their homes, and guests book them by date and pay online.
 
-**Live Demo:** [https://voyago-travel-6lqd.onrender.com/listings](https://voyago-travel-6lqd.onrender.com/listings)
+**Live demo:** [voyago-travel-6lqd.onrender.com](https://voyago-travel-6lqd.onrender.com/listings)
 
-**GitHub:** [https://github.com/MItsua-piya/Wanderlust](https://github.com/MItsua-piya/Wanderlust)
+> Payments run in Razorpay **Test Mode**, so no real money is charged. To try one, choose **Netbanking**, pick any bank and click **Success**. The first page can take up to a minute to load because the site is on a free plan.
 
----
+## Highlights
 
-## 🚀 Tech Stack
+- **No double bookings.** Each night is its own database record with a unique index, so MongoDB refuses the second booking even when two guests click at the same moment.
+- **Payments checked on the server.** The price always comes from the database, and every payment signature is verified.
+- **Late payments are refunded automatically** if someone else has already taken the dates.
+- **A webhook confirms the booking** even if the guest closes the tab right after paying.
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | EJS, HTML5, CSS3 |
-| Backend | Node.js, Express.js |
-| Database | MongoDB with Mongoose ODM |
-| Authentication | Passport.js with local strategy |
-| Image Storage | Cloudinary |
-| Maps | Mapbox/Leaflet.js |
-| Containerization | Docker, Docker Compose |
-| CI/CD | GitHub Actions |
-| Deployment | Render (backend) + MongoDB Atlas |
-| Version Control | Git & GitHub |
+## Features
 
----
+**Guests**
 
-## ✨ Features Implemented
+- Browse, search and filter homes, and see them on a map
+- Book with a date picker that blocks nights already taken
+- Pay by card, UPI, netbanking or wallet
+- See trips, cancel, and get refunds
+- Leave reviews with star ratings
 
-### Core Listing Management (CRUD)
-- Create, read, update, delete property listings with images
-- Image upload and storage via Cloudinary
-- Responsive grid layout with listing cards
+**Hosts**
 
-### User Authentication & Authorization
-- User registration and login with Passport.js
-- Session-based authentication with bcryptjs password hashing
-- Owner-only edit/delete authorization checks
-- Secure logout functionality
+- Separate login page and dashboard with homes, bookings and earnings
+- Add, edit and delete homes with a photo
+- Cancel a booking, which always gives the guest a full refund
 
-### Guest & Host Accounts
-- Separate login and signup pages for guests (`/login`) and hosts (`/host/login`)
-- Only hosts can list homes; a guest can turn on hosting at any time
-- Host dashboard with homes, upcoming bookings and earnings
+**Accounts and emails**
 
-### Bookings
-- Date picker that blocks nights already booked, with a live price including GST
-- Dates are held for 15 minutes while the guest pays
-- A unique database index on each listing and night prevents double bookings
-- Guests cancel for a full refund up to 2 days before check-in; if the host cancels, the guest always gets a full refund
+- A guest can become a host with one click
+- Forgot password, using a link that works once and expires after 60 minutes
+- Emails for bookings, cancellations and refunds
 
-### Emails (Brevo)
-- Booking confirmation to the guest and a "new booking" email to the host
-- Cancellation emails to both, and a refund email once the money has been sent
-- Each email is sent once, and a mail problem never affects a booking
+## Tech stack
 
-### Forgot Password
-- Reset link by email: works once, expires after 60 minutes
-- Only a hash of the link is stored, and the page never reveals whether an account exists
-- Changing the password logs out every other device
+| Part               | Tools                                          |
+| ------------------ | ---------------------------------------------- |
+| Server             | Node.js, Express 5                             |
+| Pages              | EJS, Bootstrap 5                               |
+| Database           | MongoDB Atlas, Mongoose                        |
+| Login and sessions | Passport.js, express-session, connect-mongo    |
+| Validation         | Joi                                            |
+| Photos             | Multer, Cloudinary                             |
+| Maps               | Mapbox                                         |
+| Payments           | Razorpay                                       |
+| Emails             | Brevo                                          |
+| DevOps             | Docker, Docker Compose, GitHub Actions, Render |
 
-### Payments (Razorpay)
-- Card, UPI, netbanking and wallets through Razorpay Checkout
-- The amount is always calculated on the server, and every payment signature is verified
-- Webhook confirms the booking even if the guest closes the browser
-- Automatic refund if the dates were taken before a late payment arrived
-- Optional split payments to the host's own account with Razorpay Route
+## Architecture
 
-### Reviews & Ratings
-- Post reviews and ratings on listings
-- Star rating system (1-5 stars)
-- Delete reviews (author only)
+One Express app that follows MVC. Booking, payment and email rules live in `services/`.
 
-### Interactive Maps
-- Mapbox/Leaflet.js integration
-- View property locations on interactive map
-- Zoom and pan functionality
+```mermaid
+flowchart LR
+  Browser --> Routes[Routes and guards]
+  Routes --> Controllers
+  Controllers --> Views[EJS views]
+  Views --> Browser
+  Controllers --> Services
+  Controllers --> Models
+  Services --> Models
+  Models --> MongoDB[(MongoDB Atlas)]
+  Services --> Razorpay
+  Services --> Brevo
+  Controllers --> Mapbox
+  Routes --> Cloudinary
+  Razorpay -- webhook --> Controllers
+```
 
-### DevOps & Deployment
-- **Docker containerization** for consistent dev/prod environments
-- **Docker Compose** for local development with multi-container setup
-- **GitHub Actions CI/CD pipeline** for automated testing, building, and deployment
-- Automated deployment to Render on every push to main branch
-- Environment-based configuration management
+### How a booking works
 
-### Code Quality
-- MVC architecture for scalability
-- Joi validation (server + client-side)
-- Custom error-handling middleware
-- RESTful API design with proper HTTP methods
-- Clean, modular code structure
+1. The guest picks dates, and the server checks them and works out the price.
+2. The nights are held for 15 minutes while the guest pays.
+3. Razorpay takes the payment. The server checks the signature, order and amount.
+4. The booking is confirmed, and the guest and host get an email.
+5. If the guest doesn't pay in time, the nights open up again.
 
----
+### Cancellation rules
 
-## 📁 Project Structure
+| Who cancels                           | Refund                     |
+| ------------------------------------- | -------------------------- |
+| Guest, 2 or more days before check-in | Full amount, including GST |
+| Guest, later than that                | None                       |
+| Host, any time before check-in day    | Full amount, including GST |
+
+## Project structure
 
 ```
 Wanderlust/
-│
-├── .github/
-│   └── workflows/
-│       └── deploy.yml              # GitHub Actions CI/CD pipeline
-│
-├── models/
-│   ├── user.js
-│   ├── listing.js
-│   └── review.js
-│
-├── routes/
-│   ├── listings.js
-│   ├── reviews.js
-│   └── auth.js
-│
-├── middleware/
-│   ├── auth.js
-│   ├── validation.js
-│   └── error.js
-│
-├── views/
-│   ├── layouts/boilerplate.ejs
-│   ├── partials/
-│   └── listings/
-│       ├── index.ejs
-│       ├── new.ejs
-│       ├── show.ejs
-│       └── edit.ejs
-│
-├── public/css/
-│   └── style.css
-│
-├── Dockerfile                      # Docker container configuration
-├── docker-compose.yml              # Multi-container setup
-├── .dockerignore                   # Docker build optimization
-├── app.js
-├── package.json
-├── .env.example
-├── README.md
-└── .gitignore
+├── app.js              # starts the app: database, sessions, login, routes
+├── middleware.js       # guards: logged in, host, owner, valid input
+├── schema.js           # Joi rules for forms
+├── cloudConfig.js      # Cloudinary setup
+├── controllers/        # what happens for each request
+├── models/             # User, Listing, Review, Booking, BookedNight
+├── routes/             # web addresses
+├── services/           # booking, payment, refund and email rules
+├── utils/              # dates, pricing, Razorpay, map lookup
+├── views/              # EJS pages and emails
+├── public/             # CSS and browser scripts
+├── init/               # sample data and a host payout script
+├── Dockerfile
+├── docker-compose.yml
+└── .github/workflows/ci.yml
 ```
 
----
+## Run it locally
 
-## 🐳 Docker Setup
+You need Node.js 24 and free accounts on MongoDB Atlas, Cloudinary and Mapbox. Payments also need a Razorpay account.
 
-### Dockerfile
-The application is containerized using a multi-stage build for optimized production images:
-
-```dockerfile
-FROM node:18-alpine AS base
-WORKDIR /app
-COPY package*.json ./
-RUN npm install --production
-
-FROM node:18-alpine AS dev
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-
-FROM base AS production
-COPY . .
-EXPOSE 8080
-CMD ["node", "app.js"]
-```
-
-### Docker Compose
-Local development with Docker Compose:
-
-```yaml
-version: '3.8'
-services:
-  app:
-    build: .
-    ports:
-      - "8080:8080"
-    environment:
-      - MONGODB_URI=mongodb://mongo:27017/wanderlust
-    depends_on:
-      - mongo
-  mongo:
-    image: mongo:latest
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-
-volumes:
-  mongodb_data:
-```
-
-**Run locally with Docker:**
-```bash
-docker-compose up
-```
-
----
-
-## 🔄 GitHub Actions CI/CD Pipeline
-
-Automated deployment workflow on every push to main:
-
-```yaml
-name: Deploy to Render
-on:
-  push:
-    branches: [main]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Deploy to Render
-        run: |
-          curl ${{ secrets.RENDER_DEPLOY_HOOK }}
-```
-
-**What the pipeline does:**
-1. Triggers on every push to main branch
-2. Runs automated tests (if configured)
-3. Builds Docker image
-4. Pushes to container registry
-5. Deploys to Render automatically
-6. No manual deployment needed
-
-**Benefits:**
-- ✅ Faster, error-free deployments
-- ✅ Consistent dev/prod environments
-- ✅ Rollback capability
-- ✅ Deployment history tracking
-
----
-
-## ⚙️ Installation & Setup
-
-### Prerequisites
-- Node.js (v18+)
-- Docker and Docker Compose (for containerized development)
-- MongoDB Atlas account
-- Cloudinary account
-- Mapbox account
-
-### Local Development (Without Docker)
-
-**1. Clone repository:**
 ```bash
 git clone https://github.com/MItsua-piya/Wanderlust.git
 cd Wanderlust
-```
-
-**2. Install dependencies:**
-```bash
 npm install
+cp .env.example .env
+npm run dev
 ```
 
-**3. Create `.env` file:**
-```
-ATLASDB_URL=mongodb+srv://username:password@cluster.mongodb.net/wanderlust
-SECRET=your_session_secret
-CLOUD_NAME=your_cloudinary_name
-CLOUD_API_KEY=your_cloudinary_api_key
-CLOUD_API_SECRET=your_cloudinary_secret
-MAP_TOKEN=your_mapbox_token
-RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
-RAZORPAY_KEY_SECRET=your_razorpay_secret
-RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
-BREVO_API_KEY=your_brevo_api_key
-MAIL_FROM=the_sender_you_verified_in_brevo
-SITE_URL=https://your-site          # not needed on Render or localhost
-SUPPORT_EMAIL=your_contact_email    # shown on the Privacy and Terms pages
-```
+Fill in `.env` before the last command, then open `http://localhost:8080/listings`.
 
-**4. Run development server:**
+### Environment variables
+
+| Variable                                          | What it is for                                                 | Needed       |
+| ------------------------------------------------- | -------------------------------------------------------------- | ------------ |
+| `ATLASDB_URL`                                     | MongoDB connection                                             | Always       |
+| `SECRET`                                          | Signs the login cookie. Use a long random string               | Always       |
+| `CLOUD_NAME`, `CLOUD_API_KEY`, `CLOUD_API_SECRET` | Photo uploads                                                  | Always       |
+| `MAP_TOKEN`                                       | Mapbox                                                         | Always       |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`          | Payments. Use the `rzp_test_` keys                             | For payments |
+| `RAZORPAY_WEBHOOK_SECRET`                         | Checks webhook calls                                           | Live site    |
+| `BREVO_API_KEY`, `MAIL_FROM`                      | Emails. On localhost they print in the terminal if left empty  | Live site    |
+| `SUPPORT_EMAIL`                                   | Contact address on the Privacy and Terms pages                 | Optional     |
+| `SITE_URL`                                        | Site address used in emails. Not needed on Render or localhost | Other hosts  |
+
+Never commit `.env`. It is already in `.gitignore`.
+
+### With Docker
+
 ```bash
-npm start
-# or with auto-reload
-npx nodemon app.js
+docker compose up
 ```
 
-**5. Open browser:**
-```
-http://localhost:8080/listings
-```
+This starts the app and a local MongoDB. To use that database, set `ATLASDB_URL=mongodb://mongo:27017/wanderlust` in `.env`.
 
-### Setting up payments
+## Deployment
 
-1. Create a Razorpay account and switch the dashboard to **Test Mode**.
-2. Generate API keys in the dashboard and copy them into `.env`.
-3. Once the site is deployed, add a webhook in the dashboard:
-   - URL: `https://your-site/payments/webhook`
-   - Secret: any long random string, the same one as `RAZORPAY_WEBHOOK_SECRET`
-   - Events: `payment.authorized`, `payment.captured`, `refund.processed`, `refund.failed`
-4. Add the same variables on Render.
+- **GitHub Actions** installs the packages and builds the Docker image on every push and pull request to `main`.
+- **Render** builds and runs the site from this repo. Add the variables above under **Environment**.
 
-### Setting up emails
+### Razorpay webhook
 
-On your own computer you can skip this: emails are printed in the terminal, including reset links.
+In the Razorpay dashboard, go to **Account & Settings → Webhooks** and add:
 
-1. Create a Brevo account, then add and verify the address you'll send from.
-2. Create an API key and set `BREVO_API_KEY` and `MAIL_FROM` on Render.
-
-Emails go through Brevo's web API because Render's free plan blocks the usual email (SMTP) ports.
+- **URL:** `https://your-site/payments/webhook`
+- **Secret:** the same value as `RAZORPAY_WEBHOOK_SECRET`
+- **Events:** `payment.authorized`, `payment.captured`, `refund.processed`, `refund.failed`
 
 ### Paying hosts
 
-By default the whole payment reaches the platform's Razorpay account, and the
-platform pays the host. To send the host's share automatically, get Razorpay Route enabled, create a
-linked account for the host in the dashboard, then run:
+By default the platform receives the whole payment and pays the host itself. With Razorpay Route enabled, a host's share can go straight to their linked account:
 
 ```bash
 node init/setPayout.js <host username> <acc_...>
 ```
 
-### Local Development (With Docker)
+## Main routes
 
-**1. Build and run with Docker Compose:**
-```bash
-docker-compose up
-```
+| Method      | Route                             | Purpose                             |
+| ----------- | --------------------------------- | ----------------------------------- |
+| GET         | `/listings`                       | All homes. Filter with `?category=` |
+| GET         | `/listings/search?q=`             | Search                              |
+| GET         | `/listings/:id`                   | One home                            |
+| POST        | `/listings`                       | Add a home (hosts)                  |
+| PUT, DELETE | `/listings/:id`                   | Edit or delete a home (owner)       |
+| POST        | `/listings/:id/reviews`           | Add a review                        |
+| DELETE      | `/listings/:id/reviews/:reviewId` | Delete a review (author)            |
+| GET, POST   | `/signup`, `/login`               | Guest signup and login              |
+| GET, POST   | `/host/signup`, `/host/login`     | Host signup and login               |
+| GET, POST   | `/host/become`                    | Turn a guest account into a host    |
+| GET         | `/host/dashboard`                 | Homes, bookings and earnings        |
+| GET, POST   | `/forgot`, `/reset/:token`        | Password reset                      |
+| POST        | `/listings/:id/bookings`          | Hold dates                          |
+| GET         | `/bookings`, `/bookings/:id`      | Trips, and one booking              |
+| POST        | `/bookings/:id/order`             | Start a payment                     |
+| POST        | `/bookings/:id/verify`            | Verify a payment                    |
+| POST        | `/bookings/:id/cancel`            | Cancel                              |
+| POST        | `/bookings/:id/refund`            | Retry a failed refund               |
+| POST        | `/payments/webhook`               | Razorpay webhook                    |
 
-**2. Open browser:**
-```
-http://localhost:8080/listings
-```
+## Security
 
-**Benefits of Docker development:**
-- Identical to production environment
-- No "works on my machine" issues
-- Easy to share setup with team members
-- Includes MongoDB container locally
+- Passwords are stored as salted PBKDF2 hashes
+- Login cookies are `httpOnly` and `SameSite=Lax`, and HTTPS-only on the live site
+- Payment and webhook signatures are checked with HMAC-SHA256
+- Only the guest and host can open a booking, and only the owner can change a home
+- Card and UPI details go straight to Razorpay and never reach this server
+- Password reset links are stored only as hashes
 
----
+## What's next
 
-## 📊 API Routes
+- [ ] Automated tests in GitHub Actions
+- [ ] Reviews only from guests who stayed
+- [ ] Search by dates and number of guests
+- [ ] Several photos per home
+- [ ] Limit on wrong password attempts
+- [ ] Admin panel
 
-| Method | Route | Purpose |
-|--------|-------|---------|
-| GET | `/listings` | View all listings |
-| POST | `/listings` | Create listing |
-| GET | `/listings/:id` | View listing details |
-| PUT | `/listings/:id` | Update listing |
-| DELETE | `/listings/:id` | Delete listing |
-| POST | `/listings/:id/reviews` | Add review |
-| DELETE | `/listings/:id/reviews/:reviewId` | Delete review |
-| GET, POST | `/signup`, `/login` | Guest signup and login |
-| GET, POST | `/host/signup`, `/host/login` | Host signup and login |
-| GET, POST | `/host/become` | Turn a guest account into a host |
-| GET | `/host/dashboard` | Host's homes, bookings and earnings |
-| GET, POST | `/forgot` | Ask for a password reset link |
-| GET, POST | `/reset/:token` | Choose a new password |
-| POST | `/listings/:id/bookings` | Hold dates |
-| GET | `/bookings` | Guest's trips |
-| GET | `/bookings/:id` | View and pay for a booking |
-| POST | `/bookings/:id/order` | Start a payment |
-| POST | `/bookings/:id/verify` | Verify a payment |
-| POST | `/bookings/:id/cancel` | Cancel a booking |
-| POST | `/bookings/:id/refund` | Retry a failed refund |
-| POST | `/payments/webhook` | Razorpay webhook |
-| GET | `/logout` | User logout |
-
----
-
-## 🗄️ Database Schema
-
-### Listing Model
-```javascript
-{
-  title: String,
-  description: String,
-  price: Number,
-  location: String,
-  country: String,
-  image: String (Cloudinary URL),
-  geometry: { type: "Point", coordinates: [lng, lat] },
-  owner: ObjectId (User reference),
-  reviews: [ObjectId] (Review references),
-  createdAt: Date
-}
-```
-
-### User Model
-```javascript
-{
-  username: String (unique),
-  email: String (unique),
-  password: String (hashed with bcryptjs)
-}
-```
-
-### Review Model
-```javascript
-{
-  comment: String,
-  rating: Number (1-5),
-  author: ObjectId (User reference),
-  listing: ObjectId (Listing reference),
-  createdAt: Date
-}
-```
-
----
-
-## 🚀 Production Deployment
-
-### On Render
-
-1. **Connect GitHub repo** to Render
-2. **Set environment variables** in Render dashboard
-3. **Configure deployment:**
-   - Build command: `npm install`
-   - Start command: `node app.js`
-4. **Auto-deploy** on every push to main via GitHub Actions
-
-**Note:** Render free tier spins down after 15 min inactivity (30-60 sec cold start).
-
----
-
-## 🔐 Security Features
-
-- Password hashing with bcryptjs
-- Session-based authentication
-- CSRF protection through secure sessions
-- Input validation with Joi
-- Authorization checks (owner-only operations)
-- Environment variable management for secrets
-- MongoDB injection prevention via Mongoose
-
----
-
-## 📚 Learning Outcomes
-
-Building Wanderlust taught me:
-- Full-stack MERN-adjacent development with EJS
-- User authentication and authorization patterns
-- RESTful API design
-- MongoDB schema design
-- Third-party integrations (Cloudinary, Mapbox)
-- **Docker containerization for consistent environments**
-- **CI/CD automation with GitHub Actions**
-- MVC architecture and code organization
-- Production deployment practices
-
----
-
-## 🔮 Future Enhancements
-
-- [ ] Advanced search and filtering
-- [ ] User profiles and dashboard
-- [ ] Admin moderation panel
-- [ ] Social features (favorites, follow users)
-- [ ] Kubernetes orchestration for scalability
-- [ ] Comprehensive test coverage (Jest, Cypress)
-- [ ] API rate limiting and security headers
-
----
-
-## 🤝 Contributing
-
-This is a personal learning project. Fork and modify as needed!
-
----
-
-## 📄 License
-
-Open source — learning and development purposes.
-
----
-
-## 👩‍💻 Author
+## Author
 
 **Priya Wankhade**
-- GitHub: [@MItsua-piya](https://github.com/MItsua-piya)
-- LinkedIn: [priya-wankhade](https://linkedin.com/in/priya-wankhade-338a67331)
-- Email: priyawankhade0314@gmail.com
+[GitHub](https://github.com/MItsua-piya) · [LinkedIn](https://linkedin.com/in/priya-wankhade-338a67331) · [priyawankhade0314@gmail.com](mailto:priyawankhade0314@gmail.com)
 
+This is a learning project. You're welcome to fork it and change it.
